@@ -1,0 +1,810 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Absensi SMP - Barcode</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- CONFIG BANNER -->
+  <div id="configBanner" class="config-banner hidden">
+    <div class="config-banner-inner">
+      <div>
+        <strong>URL API belum diset.</strong>
+        <span>Tempel URL Web App Google Apps Script Anda agar data tersimpan ke Google Spreadsheet.</span>
+      </div>
+      <button class="btn btn-sm" id="btnOpenConfig">Atur URL API</button>
+    </div>
+  </div>
+
+  <!-- LOGIN VIEW -->
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" width="28" height="28" stroke="currentColor" stroke-width="1.8"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8h2v8H7zM11 8h1v8h-1zM14 8h2v8h-2zM17 8h1v8h-1z"/></svg>
+        </div>
+        <div>
+          <p class="eyebrow">Sistem Absensi Barcode</p>
+          <h1>Absensi SMP</h1>
+          <p class="muted">Masuk sebagai admin atau guru mata pelajaran.</p>
+        </div>
+      </div>
+
+      <form id="loginForm" class="form-stack">
+        <label class="field">
+          <span>Username</span>
+          <input type="text" id="loginUsername" autocomplete="username" placeholder="contoh: admin" required />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <div class="input-pass">
+            <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Masukkan password" required />
+            <button type="button" class="pass-toggle" id="togglePass" aria-label="Tampilkan password">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+            </button>
+          </div>
+        </label>
+        <div id="loginError" class="alert alert-error hidden"></div>
+        <button type="submit" class="btn btn-primary btn-block" id="btnLogin">
+          <span>Masuk</span>
+        </button>
+      </form>
+
+      <div class="login-foot">
+        <button class="link-btn" id="btnOpenConfig2" type="button">⚙ Atur URL API / Google Spreadsheet</button>
+        <p class="muted small">Default admin: <code>admin</code> / <code>admin123</code> (ubah setelah setup).</p>
+      </div>
+    </div>
+    <div class="login-side">
+      <div class="login-side-inner">
+        <p class="eyebrow">Fitur utama</p>
+        <h2>Absensi cepat, laporan rapi.</h2>
+        <ul class="feature-list">
+          <li><span class="feat-icon">▣</span><div><strong>Scan barcode</strong><p>Pakai kamera HP/laptop atau input manual NIS/barcode.</p></div></li>
+          <li><span class="feat-icon">◷</span><div><strong>Real-time ke Spreadsheet</strong><p>Setiap absensi langsung tersimpan di Google Sheets.</p></div></li>
+          <li><span class="feat-icon">◫</span><div><strong>Laporan otomatis</strong><p>Rekap harian, per siswa, per kelas, per mapel. Export CSV & cetak.</p></div></li>
+          <li><span class="feat-icon">◉</span><div><strong>Akun guru mapel</strong><p>Setiap guru login sendiri, absensi tercatat atas namanya.</p></div></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <!-- APP SHELL -->
+  <div id="appView" class="app hidden">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-mark small">
+          <svg viewBox="0 0 24 24" fill="none" width="22" height="22" stroke="currentColor" stroke-width="1.8"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8h2v8H7zM11 8h1v8h-1zM14 8h2v8h-2zM17 8h1v8h-1z"/></svg>
+        </div>
+        <div>
+          <div class="brand-name">Absensi SMP</div>
+          <div class="brand-sub" id="brandSekolah">Barcode Scanner</div>
+        </div>
+      </div>
+
+      <nav class="nav" id="mainNav">
+        <p class="nav-label">Menu</p>
+        <button class="nav-item active" data-page="dashboard">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-page="scan">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7h1v10H8zM11 7h2v10h-2zM15 7h1v10h-1z"/></svg>
+          <span>Scan Absensi</span>
+        </button>
+        <button class="nav-item" data-page="absensi">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l2 2 4-4"/><path d="M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"/></svg>
+          <span>Data Absensi</span>
+        </button>
+        <button class="nav-item" data-page="laporan">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19h16M6 16V9M12 16V5M18 16v-7"/></svg>
+          <span>Laporan / Rekap</span>
+        </button>
+        <button class="nav-item" data-page="wa">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg>
+          <span>Notifikasi WA</span>
+        </button>
+
+        <p class="nav-label admin-only">Master Data</p>
+        <button class="nav-item admin-only" data-page="siswa">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Data Siswa</span>
+        </button>
+        <button class="nav-item admin-only" data-page="guru">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/><path d="M4 20c0-4 3.5-6 8-6s8 2 8 6"/><path d="M16 8h5M18.5 5.5v5"/></svg>
+          <span>Akun Guru</span>
+        </button>
+        <button class="nav-item admin-only" data-page="master">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <span>Kelas & Mapel</span>
+        </button>
+        <button class="nav-item admin-only" data-page="pengaturan">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1 1 0 0 0 .2 1.8l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1 1 0 0 0-1.8.2 1 1 0 0 0-.2.6V21a2 2 0 0 1-4 0v-.1a1 1 0 0 0-1.8-.2 1 1 0 0 0-1.8-.2l-.1.1a2 2 0 0 1-2.8-2.8l.1-.1a1 1 0 0 0-.2-1.8 1 1 0 0 0-.6-.2H3a2 2 0 0 1 0-4h.1a1 1 0 0 0 .2-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1 1 0 0 0 1.8-.2 1 1 0 0 0 .2-.6V3a2 2 0 0 1 4 0v.1a1 1 0 0 0 1.8.2 1 1 0 0 0 1.8.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1 1 0 0 0 .2 1.8 1 1 0 0 0 .6.2H21a2 2 0 0 1 0 4h-.1a1 1 0 0 0-.6.2Z"/></svg>
+          <span>Pengaturan</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="user-pill">
+          <div class="avatar" id="userAvatar">A</div>
+          <div class="user-meta">
+            <div class="user-name" id="userName">Admin</div>
+            <div class="user-role" id="userRole">Administrator</div>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-block btn-sm" id="btnChangeOwnPass">Ganti Password Saya</button>
+        <button class="btn btn-ghost btn-block" id="btnLogout">Keluar</button>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <button class="mobile-menu-btn" id="btnMobileMenu" aria-label="Menu">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="topbar-title">
+          <p class="eyebrow" id="pageEyebrow">Ringkasan</p>
+          <h2 id="pageTitle">Dashboard</h2>
+        </div>
+        <div class="topbar-right">
+          <div class="clock-pill">
+            <span id="liveClock">--:--:--</span>
+            <span class="clock-date" id="liveDate">-</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- DASHBOARD -->
+        <section class="page" id="page-dashboard">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon teal"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+              <div><p class="stat-label">Total Siswa</p><p class="stat-value" id="statTotalSiswa">0</p></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon green"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg></div>
+              <div><p class="stat-label">Hadir Hari Ini</p><p class="stat-value" id="statHadir">0</p></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon amber"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div>
+              <div><p class="stat-label">Terlambat</p><p class="stat-value" id="statTerlambat">0</p></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon blue"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg></div>
+              <div><p class="stat-label">Izin / Sakit</p><p class="stat-value" id="statIzinSakit">0</p></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon rose"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg></div>
+              <div><p class="stat-label">Alpa</p><p class="stat-value" id="statAlpa">0</p></div>
+            </div>
+          </div>
+
+          <div class="panel-grid-2">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h3>Tren Absensi 7 Hari</h3>
+                  <p class="muted small">Jumlah kehadiran per hari (sesuai akun login).</p>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="trendChart" height="220"></canvas>
+                <div id="trendChartEmpty" class="chart-empty muted">Belum ada data.</div>
+              </div>
+              <div class="chart-legend">
+                <span><i class="dot dot-green"></i>Hadir</span>
+                <span><i class="dot dot-amber"></i>Terlambat</span>
+                <span><i class="dot dot-blue"></i>Izin</span>
+                <span><i class="dot dot-sky"></i>Sakit</span>
+                <span><i class="dot dot-rose"></i>Alpa</span>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h3>Absensi Terbaru Hari Ini</h3>
+                  <p class="muted small">10 data terakhir.</p>
+                </div>
+                <button class="btn btn-sm btn-ghost" data-goto="absensi">Lihat semua</button>
+              </div>
+              <div class="table-wrap compact">
+                <table class="table">
+                  <thead><tr><th>Jam</th><th>Nama</th><th>Kelas</th><th>Status</th></tr></thead>
+                  <tbody id="recentAbsensiBody">
+                    <tr><td colspan="4" class="empty-cell">Belum ada data hari ini.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Rekap Per Kelas (Hari Ini)</h3>
+                <p class="muted small">Ringkasan status absensi per kelas.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Kelas</th><th>Hadir</th><th>Terlambat</th><th>Izin</th><th>Sakit</th><th>Alpa</th><th>Total</th></tr></thead>
+                <tbody id="classRecapBody">
+                  <tr><td colspan="7" class="empty-cell">Belum ada data.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        <!-- SCAN -->
+        <section class="page hidden" id="page-scan">
+          <div class="scan-layout">
+            <div class="panel scan-panel">
+              <div class="panel-head">
+                <div>
+                  <h3>Scan Barcode Siswa</h3>
+                  <p class="muted small">Arahkan barcode kartu pelajar ke kamera, atau ketik NIS/barcode secara manual.</p>
+                </div>
+                <div class="scan-mode-switch">
+                  <button class="chip active" id="modeCameraBtn">Kamera</button>
+                  <button class="chip" id="modeManualBtn">Manual</button>
+                </div>
+              </div>
+
+              <div class="scan-controls">
+                <label class="field">
+                  <span>Mata Pelajaran</span>
+                  <select id="scanMapel" class="input"></select>
+                </label>
+                <label class="field">
+                  <span>Status default</span>
+                  <select id="scanStatus" class="input">
+                    <option value="Hadir">Hadir</option>
+                    <option value="Terlambat">Terlambat</option>
+                    <option value="Izin">Izin</option>
+                    <option value="Sakit">Sakit</option>
+                    <option value="Alpa">Alpa</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Tanggal</span>
+                  <input type="date" id="scanTanggal" class="input" />
+                </label>
+              </div>
+              <div class="mt-12">
+                <label class="check-line">
+                  <input type="checkbox" id="scanAutoLate" checked />
+                  <span class="small">Otomatis ubah <strong>Hadir &rarr; Terlambat</strong> jika lewat jam batas (untuk mapel <em>Umum / Gerbang / Piket</em>, ikut kirim WA otomatis)</span>
+                </label>
+              </div>
+
+              <div id="cameraArea" class="camera-area">
+                <div class="camera-box">
+                  <video id="scanVideo" autoplay playsinline muted></video>
+                  <canvas id="scanCanvas" class="hidden"></canvas>
+                  <div class="scan-overlay">
+                    <div class="scan-frame"></div>
+                  </div>
+                  <div class="camera-placeholder" id="cameraPlaceholder">
+                    <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7h1v10H8zM11 7h2v10h-2zM15 7h1v10h-1z"/></svg>
+                    <p>Kamera belum aktif</p>
+                  </div>
+                </div>
+                <div class="camera-actions">
+                  <button class="btn btn-primary" id="btnStartCamera">Mulai Kamera</button>
+                  <button class="btn btn-ghost" id="btnStopCamera" disabled>Stop</button>
+                  <select id="cameraSelect" class="input camera-select" title="Pilih kamera"></select>
+                </div>
+                <p class="muted small" id="cameraSupportNote">Tip: izinkan akses kamera browser. Untuk hasil terbaik gunakan HTTPS / localhost.</p>
+              </div>
+
+              <div id="manualArea" class="manual-area hidden">
+                <label class="field">
+                  <span>Masukkan NIS / kode barcode</span>
+                  <div class="scan-input-row">
+                    <input type="text" id="manualBarcode" class="input input-lg" placeholder="Scan dengan scanner USB atau ketik NIS lalu Enter" autocomplete="off" />
+                    <button class="btn btn-primary" id="btnSubmitManual">Simpan</button>
+                  </div>
+                </label>
+                <p class="muted small">Scanner barcode USB biasanya mengisi input seperti keyboard. Pastikan kursor ada di kolom ini.</p>
+              </div>
+
+              <div id="scanFeedback" class="scan-feedback hidden"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h3>Hasil Scan Terakhir</h3>
+                  <p class="muted small">Sesi ini (di perangkat ini).</p>
+                </div>
+                <button class="btn btn-sm btn-ghost" id="btnClearScanLog">Bersihkan</button>
+              </div>
+              <div class="scan-last" id="scanLastCard">
+                <div class="scan-last-empty muted">Belum ada scan.</div>
+              </div>
+              <div class="table-wrap compact mt-12">
+                <table class="table">
+                  <thead><tr><th>Jam</th><th>NIS</th><th>Nama</th><th>Status</th></tr></thead>
+                  <tbody id="scanLogBody">
+                    <tr><td colspan="4" class="empty-cell">Belum ada riwayat scan.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+        <!-- DATA ABSENSI -->
+        <section class="page hidden" id="page-absensi">
+          <div class="panel">
+            <div class="panel-head wrap">
+              <div>
+                <h3>Data Absensi</h3>
+                <p class="muted small">Riwayat absensi yang tersimpan di Google Spreadsheet.</p>
+              </div>
+              <div class="head-actions">
+                <button class="btn btn-ghost btn-sm" id="btnExportAbsensi">Export CSV</button>
+                <button class="btn btn-ghost btn-sm" id="btnPrintAbsensi">Cetak</button>
+              </div>
+            </div>
+            <div class="filters-row">
+              <label class="field"><span>Dari</span><input type="date" id="filterDari" class="input" /></label>
+              <label class="field"><span>Sampai</span><input type="date" id="filterSampai" class="input" /></label>
+              <label class="field"><span>Kelas</span><select id="filterKelas" class="input"><option value="">Semua kelas</option></select></label>
+              <label class="field"><span>Mapel</span><select id="filterMapel" class="input"><option value="">Semua mapel</option></select></label>
+              <label class="field"><span>Status</span>
+                <select id="filterStatus" class="input">
+                  <option value="">Semua</option>
+                  <option>Hadir</option><option>Terlambat</option><option>Izin</option><option>Sakit</option><option>Alpa</option>
+                </select>
+              </label>
+              <label class="field grow"><span>Cari</span><input type="text" id="filterCari" class="input" placeholder="Nama / NIS..." /></label>
+              <div class="field field-action"><span>&nbsp;</span><button class="btn btn-primary" id="btnLoadAbsensi">Tampilkan</button></div>
+            </div>
+            <div class="table-meta"><span id="absensiMeta" class="muted small">-</span></div>
+            <div class="table-wrap">
+              <table class="table" id="absensiTable">
+                <thead><tr>
+                  <th>Tanggal</th><th>Jam</th><th>NIS</th><th>Nama Siswa</th><th>Kelas</th><th>Status</th><th>Mapel</th><th>Guru</th><th>Ket.</th><th>WA Ortu</th><th class="admin-only">Aksi</th>
+                </tr></thead>
+                <tbody id="absensiBody"><tr><td colspan="11" class="empty-cell">Muat data absensi.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- LAPORAN -->
+        <section class="page hidden" id="page-laporan">
+          <div class="panel">
+            <div class="panel-head wrap">
+              <div>
+                <h3>Laporan / Rekap Absensi</h3>
+                <p class="muted small">Rekap per siswa atau per hari. Bisa difilter dan dicetak.</p>
+              </div>
+              <div class="head-actions">
+                <button class="btn btn-ghost btn-sm" id="btnExportRekap">Export CSV</button>
+                <button class="btn btn-ghost btn-sm" id="btnPrintRekap">Cetak</button>
+              </div>
+            </div>
+            <div class="filters-row">
+              <label class="field"><span>Dari</span><input type="date" id="rekapDari" class="input" /></label>
+              <label class="field"><span>Sampai</span><input type="date" id="rekapSampai" class="input" /></label>
+              <label class="field"><span>Kelas</span><select id="rekapKelas" class="input"><option value="">Semua kelas</option></select></label>
+              <label class="field"><span>Mapel</span><select id="rekapMapel" class="input"><option value="">Semua mapel</option></select></label>
+              <label class="field"><span>Mode rekap</span>
+                <select id="rekapMode" class="input">
+                  <option value="siswa">Per siswa</option>
+                  <option value="harian">Per hari</option>
+                </select>
+              </label>
+              <div class="field field-action"><span>&nbsp;</span><button class="btn btn-primary" id="btnLoadRekap">Tampilkan Rekap</button></div>
+            </div>
+            <div class="report-summary" id="rekapSummary"></div>
+            <div class="table-wrap">
+              <table class="table" id="rekapTable">
+                <thead id="rekapHead"></thead>
+                <tbody id="rekapBody"><tr><td class="empty-cell">Klik "Tampilkan Rekap".</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        <!-- NOTIFIKASI WHATSAPP -->
+        <section class="page hidden" id="page-wa">
+          <form id="waSettingsForm" class="admin-only">
+            <div class="panel mb-16">
+              <div class="panel-head wrap">
+                <div>
+                  <h3>Pengaturan Gateway &amp; Notifikasi Otomatis</h3>
+                  <p class="muted small">Kirim WhatsApp otomatis ke orang tua/wali saat siswa tercatat Terlambat, Alpa, atau status lain.</p>
+                </div>
+                <button type="submit" class="btn btn-primary" id="btnSaveWaSettings">Simpan Pengaturan WA</button>
+              </div>
+              <div class="info-box mb-12">
+                <p class="small"><strong>Cara termudah (Fonnte):</strong> daftar gratis di <strong>fonnte.com</strong> → hubungkan nomor WhatsApp sekolah via scan QR → salin <strong>API Token</strong> dari menu <em>Device</em> → tempel di kolom API Token di bawah → klik <strong>Simpan Pengaturan WA</strong> → kirim Pesan Uji di panel bawah untuk memastikan berhasil → centang <strong>Aktifkan WA Otomatis</strong> dan Simpan kembali.</p>
+                <p class="small muted">Token disimpan aman di Script Properties Google Apps Script (tidak ditampilkan di sheet dan tidak dikirim balik ke browser). Sheet <code>WALog</code> otomatis mencatat semua riwayat pengiriman.</p>
+              </div>
+
+              <div class="panel-grid-2">
+                <div class="form-stack">
+                  <label class="check-line">
+                    <input type="checkbox" id="waAktif" />
+                    <span><strong>Aktifkan WA Otomatis saat Scan</strong><br/><small class="muted">Jika nonaktif, WA otomatis tidak dikirim (kirim manual &amp; pesan uji tetap bisa).</small></span>
+                  </label>
+
+                  <label class="field">
+                    <span>Penyedia Layanan (Gateway)</span>
+                    <select id="waProvider" class="input">
+                      <option value="fonnte">Fonnte (Indonesia — disarankan, tanpa template Meta)</option>
+                      <option value="wablas">Wablas (Indonesia)</option>
+                      <option value="meta">WhatsApp Cloud API Resmi (Meta)</option>
+                      <option value="webhook">Webhook / API Gateway Kustom</option>
+                    </select>
+                  </label>
+
+                  <div id="waTokenGroup" class="form-stack">
+                    <label class="field">
+                      <span id="waTokenLabel">API Token Fonnte</span>
+                      <input type="password" id="waToken" class="input" autocomplete="new-password" placeholder="Tempel API Token..." />
+                      <small class="muted" id="waTokenHint">Belum ada token tersimpan.</small>
+                    </label>
+                  </div>
+
+                  <div id="waWebhookGroup" class="hidden">
+                    <label class="field">
+                      <span>URL Endpoint Webhook</span>
+                      <input type="url" id="waWebhookUrl" class="input" placeholder="https://contoh-domain.com/api/send" />
+                      <small class="muted">Menerima POST JSON berisi to, phone, message, text. Token (jika diisi di atas) dikirim sebagai Bearer token.</small>
+                    </label>
+                  </div>
+
+                  <div id="waMetaGroup" class="hidden form-stack">
+                    <label class="field">
+                      <span>Phone Number ID (Meta)</span>
+                      <input type="text" id="waMetaPhoneId" class="input" placeholder="Contoh: 123456789012345" />
+                    </label>
+                    <label class="field">
+                      <span>Permanent Access Token (Meta)</span>
+                      <input type="password" id="waMetaToken" class="input" autocomplete="new-password" placeholder="Kosongkan jika tidak ingin mengganti" />
+                      <small class="muted" id="waMetaTokenHint">Belum ada Access Token tersimpan.</small>
+                    </label>
+                    <label class="field">
+                      <span>Nama Template Resmi Meta (opsional)</span>
+                      <input type="text" id="waMetaTemplateName" class="input" placeholder="Kosongkan untuk kirim teks bebas (24 jam window)" />
+                      <small class="muted">Jika diisi, pesan dikirim sebagai template resmi Meta (bisa dikirim kapan saja tanpa batas jendela 24 jam).</small>
+                    </label>
+                    <div class="form-row-2">
+                      <label class="field">
+                        <span>Kode Bahasa Template</span>
+                        <input type="text" id="waMetaTemplateLang" class="input" placeholder="id" />
+                      </label>
+                      <label class="field">
+                        <span>Parameter Template (opsional)</span>
+                        <input type="text" id="waMetaTemplateParams" class="input" placeholder="{nama},{tanggal_indo},{jam}" />
+                      </label>
+                    </div>
+                    <small class="muted">Parameter template dipisah koma sesuai urutan variabel <code>{{1}}</code>, <code>{{2}}</code> di template Meta. Kosongkan jika template tidak punya variabel.</small>
+                  </div>
+
+                  <div class="field">
+                    <span>Kirim Otomatis untuk Status</span>
+                    <div class="check-group">
+                      <label class="check-line-sm"><input type="checkbox" id="waTrigTerlambat" checked /> Terlambat</label>
+                      <label class="check-line-sm"><input type="checkbox" id="waTrigAlpa" checked /> Alpa</label>
+                      <label class="check-line-sm"><input type="checkbox" id="waTrigSakit" /> Sakit</label>
+                      <label class="check-line-sm"><input type="checkbox" id="waTrigIzin" /> Izin</label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-stack">
+                  <label class="field">
+                    <span>Template Pesan Status Terlambat</span>
+                    <textarea id="waTplTerlambat" class="input textarea" rows="5"></textarea>
+                  </label>
+                  <label class="field">
+                    <span>Template Pesan Status Alpa</span>
+                    <textarea id="waTplAlpa" class="input textarea" rows="5"></textarea>
+                  </label>
+                  <label class="field">
+                    <span>Template Pesan Status Izin / Sakit</span>
+                    <textarea id="waTplLain" class="input textarea" rows="4"></textarea>
+                  </label>
+                  <div class="info-box">
+                    <p class="small"><strong>Variabel yang bisa dipakai:</strong> <code>{nama}</code>, <code>{nis}</code>, <code>{kelas}</code>, <code>{status}</code>, <code>{mapel}</code>, <code>{tanggal}</code> (2026-12-29), <code>{tanggal_indo}</code> (Senin, 29 Desember 2026), <code>{jam}</code>, <code>{batas_terlambat}</code>, <code>{sekolah}</code>, <code>{tahun_ajaran}</code>, <code>{guru}</code>, <code>{keterangan}</code>.</p>
+                    <p class="small muted">Format teks WhatsApp: *teks tebal* untuk bold, _teks miring_ untuk italic. Scan ulang siswa dengan status yang sama yang WA-nya sudah terkirim tidak akan mengirim WA berulang kali (anti-spam).</p>
+                  </div>
+                  <div class="form-inline-actions">
+                    <button type="submit" class="btn btn-primary">Simpan Pengaturan WA</button>
+                    <button type="button" class="btn btn-ghost" id="btnWaDefaultTpl">Kembalikan Template Default</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </form>
+
+          <div class="panel mb-16">
+            <div class="panel-head">
+              <div>
+                <h3>Pratinjau Pesan &amp; Kirim Pesan Uji</h3>
+                <p class="muted small">Uji koneksi gateway dan lihat tampilan pesan sebelum dikirim ke orang tua. Nomor tujuan di bawah diisi persis seperti hasil pratinjau.</p>
+              </div>
+            </div>
+            <div class="panel-grid-2">
+              <div class="form-stack">
+                <div class="form-row-2">
+                  <label class="field">
+                    <span>No. WhatsApp Tujuan Uji</span>
+                    <input type="text" id="waTestPhone" class="input" placeholder="Contoh: 081234567890" />
+                  </label>
+                  <label class="field">
+                    <span>Contoh Status</span>
+                    <select id="waTestStatus" class="input">
+                      <option value="Terlambat">Terlambat</option>
+                      <option value="Alpa">Alpa</option>
+                      <option value="Sakit">Sakit</option>
+                      <option value="Izin">Izin</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="form-inline-actions">
+                  <button type="button" class="btn btn-primary" id="btnSendWaTest">Kirim Pesan Uji</button>
+                  <button type="button" class="btn btn-ghost" id="btnRefreshWaPreview">Perbarui Pratinjau</button>
+                </div>
+                <div id="waTestResult" class="alert hidden"></div>
+                <p class="small muted">Catatan untuk Meta Cloud API: pengiriman teks bebas hanya berhasil ke nomor yang terdaftar sebagai penerima uji (mode development) atau dalam jendela 24 jam sejak orang tua membalas. Untuk pengiriman terjadwal/nonstop gunakan template resmi Meta atau gateway seperti Fonnte.</p>
+              </div>
+              <div>
+                <p class="small muted" style="margin:0 0 6px"><strong>Pratinjau tampilan pesan di WhatsApp orang tua:</strong></p>
+                <div id="waPreviewBox" class="wa-preview"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head wrap">
+              <div>
+                <h3>Log Pengiriman WhatsApp</h3>
+                <p class="muted small">Seluruh pengiriman otomatis, manual, dan uji coba tercatat di sheet <code>WALog</code>. Guru hanya melihat log dari akunnya sendiri.</p>
+              </div>
+              <div class="head-actions">
+                <button type="button" class="btn btn-ghost btn-sm" id="btnExportWaLog">Export CSV</button>
+              </div>
+            </div>
+            <div class="filters-row">
+              <label class="field"><span>Dari (Tgl Kirim)</span><input type="date" id="waLogDari" class="input" /></label>
+              <label class="field"><span>Sampai</span><input type="date" id="waLogSampai" class="input" /></label>
+              <label class="field"><span>Hasil</span>
+                <select id="waLogHasil" class="input">
+                  <option value="">Semua</option>
+                  <option value="TERKIRIM">Terkirim</option>
+                  <option value="GAGAL">Gagal</option>
+                </select>
+              </label>
+              <label class="field grow"><span>Cari</span><input type="text" id="waLogCari" class="input" placeholder="Nama / NIS / No. WA..." /></label>
+              <div class="field field-action"><span>&nbsp;</span><button type="button" class="btn btn-primary" id="btnLoadWaLog">Tampilkan</button></div>
+            </div>
+            <div class="table-meta"><span id="waLogMeta" class="muted small">-</span></div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr>
+                  <th>Waktu Kirim</th><th>Siswa</th><th>Status</th><th>No. WA Tujuan</th><th>Jenis</th><th>Hasil</th><th>Keterangan Hasil</th><th>Aksi</th>
+                </tr></thead>
+                <tbody id="waLogBody"><tr><td colspan="8" class="empty-cell">Muat log pengiriman.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- DATA SISWA -->
+        <section class="page hidden" id="page-siswa">
+          <div class="panel">
+            <div class="panel-head wrap">
+              <div>
+                <h3>Data Siswa</h3>
+                <p class="muted small">Kelola data siswa, kode barcode, dan cetak kartu.</p>
+              </div>
+              <div class="head-actions">
+                <button class="btn btn-ghost btn-sm" id="btnImportCsv">Import CSV</button>
+                <button class="btn btn-ghost btn-sm" id="btnDownloadSiswaTemplate">Template CSV</button>
+                <button class="btn btn-ghost btn-sm" id="btnExportSiswa">Export CSV</button>
+                <button class="btn btn-ghost btn-sm" id="btnPrintKartuMassal">Cetak Kartu</button>
+                <button class="btn btn-primary btn-sm" id="btnAddSiswa">+ Tambah Siswa</button>
+              </div>
+            </div>
+            <div class="filters-row">
+              <label class="field"><span>Kelas</span><select id="siswaFilterKelas" class="input"><option value="">Semua kelas</option></select></label>
+              <label class="field grow"><span>Cari siswa</span><input type="text" id="siswaSearch" class="input" placeholder="Nama / NIS / barcode..." /></label>
+              <div class="field field-action"><span>&nbsp;</span><button class="btn btn-primary" id="btnLoadSiswa">Cari</button></div>
+            </div>
+            <div class="table-meta"><span id="siswaMeta" class="muted small">-</span></div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>NIS</th><th>NISN</th><th>Nama</th><th>Kelas</th><th>JK</th><th>Kode Barcode</th><th>Status</th><th>Aksi</th></tr></thead>
+                <tbody id="siswaBody"><tr><td colspan="8" class="empty-cell">Memuat...</td></tr></tbody>
+              </table>
+            </div>
+            <input type="file" id="csvFileInput" accept=".csv,text/csv" class="hidden" />
+          </div>
+        </section>
+
+        <!-- AKUN GURU -->
+        <section class="page hidden" id="page-guru">
+          <div class="panel">
+            <div class="panel-head wrap">
+              <div>
+                <h3>Akun Guru Mata Pelajaran</h3>
+                <p class="muted small">Buat akun guru. Guru akan menginput absensi atas namanya dan mapelnya.</p>
+              </div>
+              <div class="head-actions">
+                <button class="btn btn-primary btn-sm" id="btnAddGuru">+ Tambah Akun Guru</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Nama Guru</th><th>Username</th><th>Mata Pelajaran</th><th>Role</th><th>Status</th><th>Aksi</th></tr></thead>
+                <tbody id="guruBody"><tr><td colspan="6" class="empty-cell">Memuat...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- KELAS & MAPEL -->
+        <section class="page hidden" id="page-master">
+          <div class="panel-grid-2">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h3>Daftar Kelas</h3>
+                  <p class="muted small">Tambah / ubah / hapus kelas.</p>
+                </div>
+              </div>
+              <form id="kelasForm" class="inline-form">
+                <input type="hidden" id="kelasId" />
+                <input type="text" id="kelasNama" class="input" placeholder="Contoh: 7A" required />
+                <input type="text" id="kelasWali" class="input" placeholder="Wali kelas (opsional)" />
+                <button type="submit" class="btn btn-primary">Simpan</button>
+                <button type="button" class="btn btn-ghost hidden" id="btnKelasCancel">Batal</button>
+              </form>
+              <div class="table-wrap compact">
+                <table class="table">
+                  <thead><tr><th>Kelas</th><th>Wali Kelas</th><th>Status</th><th>Aksi</th></tr></thead>
+                  <tbody id="kelasBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h3>Daftar Mata Pelajaran</h3>
+                  <p class="muted small">Mapel yang muncul pada dropdown absensi.</p>
+                </div>
+              </div>
+              <form id="mapelForm" class="inline-form">
+                <input type="hidden" id="mapelId" />
+                <input type="text" id="mapelNama" class="input" placeholder="Contoh: Matematika" required />
+                <button type="submit" class="btn btn-primary">Simpan</button>
+                <button type="button" class="btn btn-ghost hidden" id="btnMapelCancel">Batal</button>
+              </form>
+              <div class="table-wrap compact">
+                <table class="table">
+                  <thead><tr><th>Mata Pelajaran</th><th>Status</th><th>Aksi</th></tr></thead>
+                  <tbody id="mapelBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PENGATURAN -->
+        <section class="page hidden" id="page-pengaturan">
+          <div class="panel-grid-2">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h3>Pengaturan Sekolah</h3>
+                  <p class="muted small">Identitas sekolah, jam, dan semester.</p>
+                </div>
+              </div>
+              <form id="settingsForm" class="form-stack">
+                <label class="field"><span>Nama Sekolah</span><input type="text" id="setNamaSekolah" class="input" /></label>
+                <label class="field"><span>Tahun Ajaran</span><input type="text" id="setTahunAjaran" class="input" /></label>
+                <label class="field"><span>Semester</span>
+                  <select id="setSemester" class="input"><option>Ganjil</option><option>Genap</option></select>
+                </label>
+                <div class="form-row-2">
+                  <label class="field"><span>Jam Masuk</span><input type="time" id="setJamMasuk" class="input" /></label>
+                  <label class="field"><span>Batas Terlambat</span><input type="time" id="setBatasTerlambat" class="input" /></label>
+                </div>
+                <button type="submit" class="btn btn-primary">Simpan Pengaturan</button>
+              </form>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h3>Koneksi & API</h3>
+                  <p class="muted small">URL Web App Google Apps Script Anda.</p>
+                </div>
+              </div>
+              <div class="form-stack">
+                <label class="field"><span>API URL</span><input type="url" id="settingApiUrl" class="input" placeholder="https://script.google.com/macros/s/.../exec" /></label>
+                <div class="form-inline-actions">
+                  <button class="btn btn-primary" id="btnSaveApiUrl">Simpan URL</button>
+                  <button class="btn btn-ghost" id="btnTestApi">Tes Koneksi</button>
+                </div>
+                <div id="apiTestResult" class="alert hidden"></div>
+                <div class="info-box">
+                  <p class="small"><strong>Spreadsheet:</strong> Semua data tersimpan otomatis di Google Spreadsheet Anda pada sheet: <code>Users</code>, <code>Siswa</code>, <code>Absensi</code>, <code>Kelas</code>, <code>Mapel</code>, <code>Pengaturan</code>, dan <code>WALog</code>.</p>
+                  <p class="small muted">Ubah password admin secara berkala melalui menu Akun Guru / edit sheet.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+      <footer class="footer muted small">
+        <span id="footerSchool">Absensi SMP</span> • Tersimpan otomatis di Google Spreadsheet
+      </footer>
+    </div>
+  </div>
+
+  <!-- SIDEBAR BACKDROP -->
+  <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+
+  <!-- GENERIC MODAL -->
+  <div id="modalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal" id="modalBox">
+      <div class="modal-head">
+        <h3 id="modalTitle">Judul</h3>
+        <button class="icon-btn" id="modalClose" aria-label="Tutup">×</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-foot" id="modalFoot"></div>
+    </div>
+  </div>
+
+  <!-- CONFIG MODAL (accessible anytime) -->
+  <div id="configModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3>Koneksi Google Spreadsheet</h3>
+        <button class="icon-btn" id="configClose">×</button>
+      </div>
+      <div class="modal-body form-stack">
+        <label class="field">
+          <span>URL Web App Google Apps Script</span>
+          <input type="url" id="configApiInput" class="input" placeholder="https://script.google.com/macros/s/.../exec" />
+        </label>
+        <p class="muted small">Cara mendapatkan URL: buka Apps Script pada Google Spreadsheet → Deploy → New deployment → Web app → Execute as <strong>Me</strong>, Who has access <strong>Anyone</strong>. Jalankan fungsi <code>setup()</code> sekali di Apps Script sebelum deploy.</p>
+        <div id="configStatus" class="alert hidden"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" id="configTestBtn">Tes Koneksi</button>
+        <button class="btn btn-primary" id="configSaveBtn">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRINT AREA FOR BARCODE CARDS -->
+  <div id="printCardsArea" class="print-only"></div>
+  <div id="printTableArea" class="print-only"></div>
+
+  <div id="toastWrap" class="toast-wrap"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
